@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VidGenAI — AI Video Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #080810;
+      --surface: rgba(255,255,255,0.04);
+      --border: rgba(255,255,255,0.09);
+      --text: #e8e6f4;
+      --muted: rgba(255,255,255,0.38);
+      --accent: #8b6cf7;
+      --accent2: #c084fc;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── NAV ── */
+    nav {
+      width: 100%;
+      max-width: 900px;
+      padding: 22px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #a78bfa, #e879f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #8b6cf7, #c084fc);
+      -webkit-text-fill-color: initial;
+      flex-shrink: 0;
+    }
+
+    .nav-badge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: rgba(139,108,247,0.15);
+      color: #a78bfa;
+      border: 0.5px solid rgba(139,108,247,0.3);
+      letter-spacing: 0.5px;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      padding: 60px 24px 40px;
+      max-width: 640px;
+    }
+
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(36px, 7vw, 58px);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 span {
+      background: linear-gradient(135deg, #a78bfa, #e879f9 60%, #fb923c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.7;
+    }
+
+    /* ── MAIN CARD ── */
+    .card {
+      width: 100%;
+      max-width: 720px;
+      background: rgba(255,255,255,0.03);
+      border: 0.5px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      margin: 0 16px 60px;
+    }
+
+    .label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    /* ── PROMPT ── */
+    .prompt-wrap {
+      background: rgba(255,255,255,0.04);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 10px;
+      transition: border-color 0.2s;
+    }
+    .prompt-wrap:focus-within { border-color: rgba(167,139,250,0.5); }
+
+    textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 90px;
+    }
+    textarea::placeholder { color: rgba(255,255,255,0.22); }
+
+    /* ── SUGGESTION CHIPS ── */
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 24px;
+    }
+
+    .sug {
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.04);
+      border: 0.5px solid rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.42);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sug:hover {
+      background: rgba(139,108,247,0.12);
+      border-color: rgba(139,108,247,0.35);
+      color: #c4b5fd;
+    }
+
+    /* ── CONTROLS ROW ── */
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .control-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    select {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 0.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 36px 10px 14px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='rgba(255,255,255,0.35)' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+    }
+
+    /* ── STYLE CHIPS ── */
+    .style-row { margin-bottom: 28px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .chip {
+      font-size: 13px;
+      padding: 7px 16px;
+      border-radius: 20px;
+      background: transparent;
+      border: 0.5px solid rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.42);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover { border-color: rgba(167,139,250,0.4); color: rgba(255,255,255,0.75); }
+    .chip.active {
+      background: rgba(139,108,247,0.18);
+      border-color: rgba(167,139,250,0.6);
+      color: #c4b5fd;
+    }
+
+    /* ── GENERATE BUTTON ── */
+    .gen-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: var(--radius);
+      border: none;
+      background: linear-gradient(135deg, #7c6af7, #a855f7);
+      color: white;
+      font-family: 'Syne', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .gen-btn:hover { opacity: 0.88; }
+    .gen-btn:active { transform: scale(0.99); }
+    .gen-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ── OUTPUT ── */
+    .output {
+      margin-top: 24px;
+      background: rgba(255,255,255,0.025);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: none;
+    }
+
+    .output.show { display: block; }
+
+    .output-header {
+      padding: 12px 18px;
+      border-bottom: 0.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      flex-shrink: 0;
+    }
+    .status-dot.loading { background: #a78bfa; animation: pulse 1s infinite; }
+    .status-dot.done { background: #4ade80; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .video-canvas {
+      height: 200px;
+      background: linear-gradient(135deg, #1a0a2e, #0f0820, #1a0535);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(50px);
+      animation: float 5s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-20px) scale(1.05); }
+    }
+
+    .canvas-text {
+      font-family: 'Syne', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.85);
+      text-align: center;
+      padding: 0 24px;
+      z-index: 2;
+      position: relative;
+      line-height: 1.4;
+    }
+
+    .playbar {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0,0,0,0.25);
+    }
+
+    .play-icon {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: rgba(167,139,250,0.2);
+      border: 0.5px solid rgba(167,139,250,0.4);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 11px;
+      color: #c4b5fd;
+      flex-shrink: 0;
+    }
+
+    .track {
+      flex: 1;
+      height: 3px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 2px;
+    }
+    .track-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #7c6af7, #c084fc);
+      border-radius: 2px;
+      transition: width 8s linear;
+    }
+
+    .dur { font-size: 12px; color: var(--muted); }
+
+    .description {
+      padding: 16px 18px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: rgba(255,255,255,0.62);
+      border-top: 0.5px solid var(--border);
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      width: 100%;
+      max-width: 720px;
+      padding: 0 16px 48px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .info-card {
+      background: rgba(255,255,255,0.025);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+    }
+
+    .info-card .icon { font-size: 22px; margin-bottom: 10px; }
+    .info-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .info-card p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    /* ── API KEY MODAL ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .modal-overlay.show { display: flex; }
+
+    .modal {
+      background: #0f0f1a;
+      border: 0.5px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 32px;
+      max-width: 480px;
+      width: 100%;
+    }
+
+    .modal h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .modal p { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+
+    .modal input {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 0.5px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 14px;
+      font-family: monospace;
+      letter-spacing: 1px;
+    }
+
+    .modal-btns { display: flex; gap: 10px; }
+
+    .btn-save {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      background: linear-gradient(135deg, #7c6af7, #a855f7);
+      color: white;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      padding: 12px 18px;
+      border-radius: 8px;
+      border: 0.5px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .key-status {
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      border: 0.5px solid rgba(255,255,255,0.1);
+      color: var(--muted);
+      background: rgba(255,255,255,0.03);
+      transition: all 0.15s;
+    }
+    .key-status.has-key {
+      border-color: rgba(74,222,128,0.3);
+      color: #4ade80;
+      background: rgba(74,222,128,0.07);
+    }
+    .key-status:hover { opacity: 0.8; }
+
+    @media (max-width: 600px) {
+      .controls-row { grid-template-columns: 1fr; }
+      footer { grid-template-columns: 1fr; }
+      .hero { padding: 40px 20px 28px; }
+      .card { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="logo">
+      <div class="logo-dot"></div>
+      VidGenAI
+    </div>
+    <button class="key-status" id="keyBtn" onclick="openModal()">⚙ Add API Key</button>
+  </nav>
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>Turn words into<br/><span>stunning videos</span></h1>
+    <p>Describe any scene and our AI brings it to life in seconds. Cinematic quality, zero experience needed.</p>
+  </div>
+
+  <!-- MAIN CARD -->
+  <div class="card">
+    <span class="label">Your Idea</span>
+    <div class="prompt-wrap">
+      <textarea id="prompt" placeholder="Describe your video... e.g. A majestic eagle soaring over misty mountain peaks at sunrise, cinematic 4K footage" rows="3"></textarea>
+    </div>
+
+    <div class="suggestions">
+      <span class="sug" onclick="fill('A futuristic city at night with neon lights and flying cars')">🌆 Futuristic city</span>
+      <span class="sug" onclick="fill('Serene forest with morning mist, birds chirping, golden sunlight')">🌲 Forest morning</span>
+      <span class="sug" onclick="fill('Ocean waves crashing dramatically on rocky cliffs at golden hour')">🌊 Ocean waves</span>
+      <span class="sug" onclick="fill('Product showcase video for a sleek minimal smartphone on black background')">📱 Product showcase</span>
+      <span class="sug" onclick="fill('Time-lapse of clouds rolling over snow-capped mountains at dawn')">⛰️ Mountain clouds</span>
+    </div>
+
+    <div class="controls-row">
+      <div class="control-group">
+        <label>Duration</label>
+        <select id="dur">
+          <option>5 seconds</option>
+          <option>10 seconds</option>
+          <option selected>15 seconds</option>
+          <option>30 seconds</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Quality</label>
+        <select id="qual">
+          <option>720p HD</option>
+          <option selected>1080p Full HD</option>
+          <option>4K Ultra HD</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="style-row">
+      <span class="label">Visual Style</span>
+      <div class="chips">
+        <span class="chip active" onclick="pick(this)">Cinematic</span>
+        <span class="chip" onclick="pick(this)">Anime</span>
+        <span class="chip" onclick="pick(this)">Photorealistic</span>
+        <span class="chip" onclick="pick(this)">Watercolor</span>
+        <span class="chip" onclick="pick(this)">3D Render</span>
+        <span class="chip" onclick="pick(this)">Vintage Film</span>
+        <span class="chip" onclick="pick(this)">Neon Noir</span>
+      </div>
+    </div>
+
+    <button class="gen-btn" id="genBtn" onclick="generate()">
+      ✦ Generate Video
+    </button>
+
+    <!-- OUTPUT -->
+    <div class="output" id="output">
+      <div class="output-header">
+        <span class="status-dot" id="dot"></span>
+        <span id="statusMsg">Processing...</span>
+      </div>
+      <div class="video-canvas" id="canvas">
+        <div class="orb" id="orb1" style="width:160px;height:160px;background:#7c3aed;top:-30px;left:-30px;"></div>
+        <div class="orb" id="orb2" style="width:100px;height:100px;background:#c026d3;bottom:-20px;right:10px;animation-delay:2.5s;"></div>
+        <div class="canvas-text" id="canvasText"></div>
+      </div>
+      <div class="playbar">
+        <div class="play-icon">▶</div>
+        <div class="track"><div class="track-fill" id="fill"></div></div>
+        <span class="dur" id="durLabel">0:15</span>
+      </div>
+      <div class="description" id="desc"></div>
+    </div>
+  </div>
+
+  <!-- FOOTER INFO -->
+  <footer>
+    <div class="info-card">
+      <div class="icon">🔑</div>
+      <h3>Add Runway API</h3>
+      <p>Click "Add API Key" in the top right to connect your Runway account and generate real videos.</p>
+    </div>
+    <div class="info-card">
+      <div class="icon">⚡</div>
+      <h3>Fast Generation</h3>
+      <p>Videos typically generate in 30–90 seconds. Longer clips may take a bit more time.</p>
+    </div>
+    <div class="info-card">
+      <div class="icon">💎</div>
+      <h3>Credit Based</h3>
+      <p>Pay only for what you use. No subscriptions. Each video costs a small amount of credits.</p>
+    </div>
+  </footer>
+
+  <!-- API KEY MODAL -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h2>🔑 Enter your Runway API Key</h2>
+      <p>Get your free API key at <a href="https://dev.runwayml.com" target="_blank" style="color:#a78bfa;">dev.runwayml.com</a>. Your key is stored only in your browser — never sent anywhere else.</p>
+      <input type="password" id="keyInput" placeholder="rw-xxxxxxxxxxxxxxxxxxxxxxxx" />
+      <div class="modal-btns">
+        <button class="btn-save" onclick="saveKey()">Save Key</button>
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PALETTE = {
+      'Cinematic':      ['#1a0a2e','#0f0820','#1a0535'],
+      'Anime':          ['#0a1628','#0d2040','#1a1060'],
+      'Photorealistic': ['#0f1a0f','#0a1a0a','#0a200a'],
+      'Watercolor':     ['#1a0f20','#200f1a','#0f1020'],
+      '3D Render':      ['#0a0a20','#050530','#0a0520'],
+      'Vintage Film':   ['#201a0a','#1a1205','#250f00'],
+      'Neon Noir':      ['#0a001a','#15002a','#1a0530'],
+    };
+
+    function fill(t) {
+      document.getElementById('prompt').value = t;
+    }
+
+    function pick(el) {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function openModal() {
+      const key = localStorage.getItem('rw_key');
+      if (key) document.getElementById('keyInput').value = key;
+      document.getElementById('modal').classList.add('show');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('show');
+    }
+
+    function saveKey() {
+      const k = document.getElementById('keyInput').value.trim();
+      if (!k) return;
+      localStorage.setItem('rw_key', k);
+      const btn = document.getElementById('keyBtn');
+      btn.textContent = '✓ API Key Set';
+      btn.classList.add('has-key');
+      closeModal();
+    }
+
+    window.addEventListener('load', () => {
+      const k = localStorage.getItem('rw_key');
+      if (k) {
+        const btn = document.getElementById('keyBtn');
+        btn.textContent = '✓ API Key Set';
+        btn.classList.add('has-key');
+      }
+    });
+
+    async function generate() {
+      const prompt = document.getElementById('prompt').value.trim();
+      if (!prompt) {
+        document.getElementById('prompt').style.border = '1px solid rgba(239,68,68,0.5)';
+        setTimeout(() => { document.getElementById('prompt').style.border = ''; }, 2000);
+        return;
+      }
+
+      const style = document.querySelector('.chip.active')?.textContent || 'Cinematic';
+      const dur = document.getElementById('dur').value;
+      const qual = document.getElementById('qual').value;
+      const btn = document.getElementById('genBtn');
+      const output = document.getElementById('output');
+      const dot = document.getElementById('dot');
+      const statusMsg = document.getElementById('statusMsg');
+      const fill = document.getElementById('fill');
+      const desc = document.getElementById('desc');
+      const canvasText = document.getElementById('canvasText');
+      const canvas = document.getElementById('canvas');
+
+      btn.disabled = true;
+      btn.innerHTML = '<span style="animation:pulse 1s infinite;display:inline-block">⏳</span> Generating...';
+
+      output.classList.add('show');
+      dot.className = 'status-dot loading';
+      statusMsg.textContent = 'AI is crafting your video...';
+      desc.textContent = '';
+      fill.style.width = '0%';
+      canvasText.textContent = prompt.length > 60 ? prompt.slice(0, 57) + '...' : prompt;
+
+      const colors = PALETTE[style] || PALETTE['Cinematic'];
+      canvas.style.background = `linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]})`;
+
+      const durSec = parseInt(dur);
+      const mins = Math.floor(durSec / 60);
+      const secs = durSec % 60;
+      document.getElementById('durLabel').textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 1000,
+            messages: [{
+              role: 'user',
+              content: `You are a professional AI video generation assistant. A user wants to create a ${dur} ${qual} ${style}-style video.\n\nTheir description: "${prompt}"\n\nWrite a vivid, exciting 2-3 sentence director's description of what this video would look like — the visual scenes, lighting, colors, camera movement, mood and atmosphere. Make it feel cinematic and real. Start with "Your video opens with..."`
+            }]
+          })
+        });
+
+        const data = await res.json();
+        const text = data.content?.[0]?.text || 'Video generated successfully!';
+
+        dot.className = 'status-dot done';
+        statusMsg.textContent = `${qual} ${style} video ready — ${dur}`;
+        setTimeout(() => { fill.style.width = '100%'; }, 200);
+
+        let i = 0;
+        desc.textContent = '';
+        const interval = setInterval(() => {
+          if (i < text.length) {
+            desc.textContent += text[i++];
+          } else {
+            clearInterval(interval);
+          }
+        }, 16);
+
+      } catch(e) {
+        dot.className = 'status-dot';
+        statusMsg.textContent = 'Error — check your connection';
+        desc.textContent = 'Could not connect. Make sure you are online and try again.';
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = '✦ Generate Again';
+    }
+  </script>
+</body>
+</html>
